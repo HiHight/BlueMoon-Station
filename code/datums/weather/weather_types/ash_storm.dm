@@ -126,9 +126,8 @@ GLOBAL_LIST_EMPTY(ash_storm_sounds)
 	if(stage == END_STAGE)
 		remove_all_particle_viewers()
 		return
-	// Собираем зрителей, чья точка обзора стоит на открытой площадке затронутого
-	// z-уровня. Пепел в помещении не рисуется: укрытие закрывает обзор, а сам пепел
-	// снаружи виден через окна оверлеем тех турфов, а не экранными частицами.
+	// Собираем зрителей, чья точка обзора находится на затронутом z-уровне.
+	// Укрытие частицы не скрывает: изнутри всё равно видно, как пепел летит снаружи.
 	// Камеры и гость получают их там, куда действительно смотрят.
 	var/list/wanted_viewers = list()
 	for(var/mob/possible_viewer as anything in GLOB.player_list)
@@ -144,9 +143,8 @@ GLOBAL_LIST_EMPTY(ash_storm_sounds)
 			add_particle_viewer(new_viewer)
 
 /// Показывать ли частицы этому мобу: игрок не отключил их в префах, а точка
-/// обзора (глаз клиента - тело, госта или камера) стоит на открытой площадке,
-/// которую буря действительно задевает. Укрытие частицы не пропускает: область
-/// проверяется та же, что и у урона, поэтому пепел не сыплется поверх интерьера.
+/// обзора (глаз клиента - тело, госта или камера) находится на затронутом бурей z.
+/// Укрытие обзор не отменяет: пепел видно и изнутри защищённой комнаты.
 /datum/weather/particle/proc/can_show_particles(mob/viewer)
 	var/client/viewer_client = viewer?.client
 	if(isnull(viewer_client))
@@ -157,9 +155,7 @@ GLOBAL_LIST_EMPTY(ash_storm_sounds)
 	var/turf/viewer_turf = get_turf(viewer_client.eye || viewer)
 	if(isnull(viewer_turf))
 		return FALSE
-	if(!(viewer_turf.z in impacted_z_levels))
-		return FALSE
-	return viewer_turf.loc in impacted_areas
+	return viewer_turf.z in impacted_z_levels
 
 /datum/weather/particle/proc/add_particle_viewer(mob/viewer)
 	if(isnull(viewer?.client))
@@ -330,8 +326,8 @@ GLOBAL_LIST_EMPTY(ash_storm_sounds)
 	end_overlay = "light_ash"
 
 	// Урон бури получают только турфы из impacted_areas (открытые площадки на
-	// затронутом z): укрытия, руины и прочие помещения защищают. Экранные частицы
-	// живут по тому же правилу и в помещении не рисуются - укрытие их гасит.
+	// затронутом z): укрытия, руины и прочие помещения защищают. Частицы же
+	// покрывают весь затронутый z - игрок в укрытии тоже видит пепел снаружи.
 	area_type = /area
 	protect_indoors = TRUE
 	target_trait = ZTRAIT_ASHSTORM

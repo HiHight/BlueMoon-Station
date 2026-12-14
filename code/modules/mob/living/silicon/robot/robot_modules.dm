@@ -447,8 +447,11 @@
 	moduleselect_icon = "medical"
 	hat_offset = 3
 
-// Общие каталоги для выбора шасси и маскировки. Приватные облики добавляются отдельно при выборе модуля.
-/proc/borg_medical_skin_profiles()
+/obj/item/robot_module/medical/be_transformed_to(obj/item/robot_module/old_module)
+	var/mob/living/silicon/robot/R = loc
+	if(!R?.client)
+		return ..() // No UI while a preconfigured cyborg is spawning.
+	// BORGV5: previews and appearance are defined together in this skin catalog.
 	var/static/list/med_skin_profiles
 	if(!med_skin_profiles)
 		med_skin_profiles = list(
@@ -776,13 +779,6 @@
 				"preview" = image(icon = 'modular_bluemoon/icons/mob/robot/dragonborg/dragon_med.dmi', icon_state = "dragon-med")
 			)
 		)
-	return med_skin_profiles
-
-/obj/item/robot_module/medical/be_transformed_to(obj/item/robot_module/old_module)
-	var/mob/living/silicon/robot/R = loc
-	if(!R?.client)
-		return ..()
-	var/list/med_skin_profiles = borg_medical_skin_profiles()
 	var/static/list/med_icons
 	if(!med_icons)
 		med_icons = get_borg_skin_preview_icons(med_skin_profiles)
@@ -840,7 +836,11 @@
 	hat_offset = -4
 	cyborg_traits = list(TRAIT_KNOW_ENGI_WIRES)
 
-/proc/borg_engineering_skin_profiles()
+/obj/item/robot_module/engineering/be_transformed_to(obj/item/robot_module/old_module)
+	var/mob/living/silicon/robot/R = loc
+	if(!R?.client)
+		return ..() // No UI while a preconfigured cyborg is spawning.
+	// BORGV5: previews and appearance are defined together in this skin catalog.
 	var/static/list/engi_skin_profiles
 	if(!engi_skin_profiles)
 		engi_skin_profiles = list(
@@ -1139,13 +1139,6 @@
 				"preview" = image(icon = 'modular_bluemoon/icons/mob/robot/dragonborg/dragon_engi.dmi', icon_state = "dragon-engi")
 			)
 		)
-	return engi_skin_profiles
-
-/obj/item/robot_module/engineering/be_transformed_to(obj/item/robot_module/old_module)
-	var/mob/living/silicon/robot/R = loc
-	if(!R?.client)
-		return ..()
-	var/list/engi_skin_profiles = borg_engineering_skin_profiles()
 	var/static/list/engi_icons
 	if(!engi_icons)
 		engi_icons = get_borg_skin_preview_icons(engi_skin_profiles)
@@ -1187,7 +1180,11 @@
 	Для Crewsimov это значит, что вы следуете приказам преступников до тех пор, пока содержание закона 1 не допустит обратного."))
 	return TRUE
 
-/proc/borg_security_skin_profiles()
+/obj/item/robot_module/security/be_transformed_to(obj/item/robot_module/old_module)
+	var/mob/living/silicon/robot/R = loc
+	if(!R?.client)
+		return ..() // No UI while a preconfigured cyborg is spawning.
+	// BORGV5: previews and appearance are defined together in this skin catalog.
 	var/static/list/sec_skin_profiles
 	if(!sec_skin_profiles)
 		sec_skin_profiles = list(
@@ -1491,13 +1488,6 @@
 				"preview" = image(icon = 'modular_bluemoon/icons/mob/robot/dragonborg/dragon_sec.dmi', icon_state = "dragon-sec")
 			)
 		)
-	return sec_skin_profiles
-
-/obj/item/robot_module/security/be_transformed_to(obj/item/robot_module/old_module)
-	var/mob/living/silicon/robot/R = loc
-	if(!R?.client)
-		return ..()
-	var/list/sec_skin_profiles = borg_security_skin_profiles()
 	var/static/list/sec_icons
 	if(!sec_icons)
 		sec_icons = get_borg_skin_preview_icons(sec_skin_profiles)
@@ -1550,7 +1540,11 @@
 	Вы не охранный модуль и от вас ожидается следование приказам с минимальным вредом в процессе исполнения. Вы следуете своим законам и политике силиконов, а не Космическому Закону."))
 	return TRUE
 
-/proc/borg_peacekeeper_skin_profiles()
+/obj/item/robot_module/peacekeeper/be_transformed_to(obj/item/robot_module/old_module)
+	var/mob/living/silicon/robot/R = loc
+	if(!R?.client)
+		return ..() // No UI while a preconfigured cyborg is spawning.
+	// BORGV5: previews and appearance are defined together in this skin catalog.
 	var/static/list/peace_skin_profiles
 	if(!peace_skin_profiles)
 		peace_skin_profiles = list(
@@ -1741,13 +1735,6 @@
 				"preview" = image(icon = 'modular_bluemoon/icons/mob/robot/dragonborg/dragon_peacekeeper.dmi', icon_state = "dragon-pk")
 			)
 		)
-	return peace_skin_profiles
-
-/obj/item/robot_module/peacekeeper/be_transformed_to(obj/item/robot_module/old_module)
-	var/mob/living/silicon/robot/R = loc
-	if(!R?.client)
-		return ..()
-	var/list/peace_skin_profiles = borg_peacekeeper_skin_profiles()
 	var/static/list/peace_icons
 	if(!peace_icons)
 		peace_icons = get_borg_skin_preview_icons(peace_skin_profiles)
@@ -1858,7 +1845,13 @@
 	if(CL)
 		CL.reagents.add_reagent(/datum/reagent/lube, 2 * coeff)
 
-/proc/borg_service_skin_profiles()
+/obj/item/robot_module/butler/be_transformed_to(obj/item/robot_module/old_module)
+	var/mob/living/silicon/robot/R = loc
+	if(!R?.client)
+		cyborg_base_icon = "service_f"
+		special_light_key = "service"
+		return ..() // Default service look without a client.
+	// BORGV5: previews and appearance are defined together in this skin catalog.
 	var/static/list/service_skin_profiles
 	if(!service_skin_profiles)
 		service_skin_profiles = list(
@@ -2438,15 +2431,6 @@
 				"preview" = image(icon = 'modular_bluemoon/icons/mob/robot/robots.dmi', icon_state = "fembot-janitor")
 			)
 		)
-	return service_skin_profiles
-
-/obj/item/robot_module/butler/be_transformed_to(obj/item/robot_module/old_module)
-	var/mob/living/silicon/robot/R = loc
-	if(!R?.client)
-		cyborg_base_icon = "service_f"
-		special_light_key = "service"
-		return ..()
-	var/list/service_skin_profiles = borg_service_skin_profiles()
 	var/static/list/service_icons
 	if(!service_icons)
 		service_icons = get_borg_skin_preview_icons(service_skin_profiles)
@@ -2502,7 +2486,11 @@
 	if(!R.GetComponent(/datum/component/robot_module_component/mining_cyborg_goliath_plating))
 		R.AddComponent(/datum/component/robot_module_component/mining_cyborg_goliath_plating)
 
-/proc/borg_mining_skin_profiles()
+/obj/item/robot_module/miner/be_transformed_to(obj/item/robot_module/old_module)
+	var/mob/living/silicon/robot/R = loc
+	if(!R?.client)
+		return ..() // No UI while a preconfigured cyborg is spawning.
+	// BORGV5: previews and appearance are defined together in this skin catalog.
 	var/static/list/mining_skin_profiles
 	if(!mining_skin_profiles)
 		mining_skin_profiles = list(
@@ -2783,13 +2771,6 @@
 				"preview" = image(icon = 'modular_bluemoon/icons/mob/robot/dragonborg/dragon_miner.dmi', icon_state = "dragon-mining")
 			)
 		)
-	return mining_skin_profiles
-
-/obj/item/robot_module/miner/be_transformed_to(obj/item/robot_module/old_module)
-	var/mob/living/silicon/robot/R = loc
-	if(!R?.client)
-		return ..()
-	var/list/mining_skin_profiles = borg_mining_skin_profiles()
 	var/static/list/mining_icons
 	if(!mining_icons)
 		mining_icons = get_borg_skin_preview_icons(mining_skin_profiles)

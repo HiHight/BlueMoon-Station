@@ -96,8 +96,7 @@
 		C.visible_message("<span class='danger'><B>[C]'s internal organs spill out onto the floor!</B></span>")
 
 //limb removal. The "special" argument is used for swapping a limb with a new one without the effects of losing a limb kicking in.
-// "voluntary" marks deliberate detachment (например, модульные конечности) - квирк «Одна Жизнь» не должен уничтожать такую конечность.
-/obj/item/bodypart/proc/drop_limb(special, dismembered, voluntary = FALSE)
+/obj/item/bodypart/proc/drop_limb(special, dismembered)
 	if(!owner)
 		return
 	var/atom/Tsec = owner.drop_location()
@@ -239,11 +238,11 @@
 	LB.eyes = src
 	..()
 
-/obj/item/bodypart/chest/drop_limb(special, dismembered, voluntary)
+/obj/item/bodypart/chest/drop_limb(special)
 	if(special)
 		..()
 
-/obj/item/bodypart/r_arm/drop_limb(special, dismembered, voluntary)
+/obj/item/bodypart/r_arm/drop_limb(special)
 	var/mob/living/carbon/C = owner
 	..()
 	if(C && !special)
@@ -261,7 +260,7 @@
 		C.update_inv_gloves() //to remove the bloody hands overlay
 
 
-/obj/item/bodypart/l_arm/drop_limb(special, dismembered, voluntary)
+/obj/item/bodypart/l_arm/drop_limb(special)
 	var/mob/living/carbon/C = owner
 	..()
 	if(C && !special)
@@ -279,7 +278,7 @@
 		C.update_inv_gloves() //to remove the bloody hands overlay
 
 
-/obj/item/bodypart/r_leg/drop_limb(special, dismembered, voluntary)
+/obj/item/bodypart/r_leg/drop_limb(special)
 	if(owner && !special)
 		if(owner.legcuffed)
 			owner.legcuffed.forceMove(owner.drop_location()) //At this point bodypart is still in nullspace
@@ -290,7 +289,7 @@
 			owner.dropItemToGround(owner.shoes, TRUE)
 	..()
 
-/obj/item/bodypart/l_leg/drop_limb(special, dismembered, voluntary) //copypasta
+/obj/item/bodypart/l_leg/drop_limb(special) //copypasta
 	if(owner && !special)
 		if(owner.legcuffed)
 			owner.legcuffed.forceMove(owner.drop_location())
@@ -301,7 +300,7 @@
 			owner.dropItemToGround(owner.shoes, TRUE)
 	..()
 
-/obj/item/bodypart/head/drop_limb(special, dismembered, voluntary)
+/obj/item/bodypart/head/drop_limb(special)
 	if(!owner)                            // ← ранний выход
 		return
 	if(!special)
