@@ -1,6 +1,8 @@
 // Перенос с старых работ, подробнее лс - pingva
 #define CHARACTER_SETUP_INTERFACE "CharacterSetup"
 #define CHARACTER_SETUP_HEADSHOT_MAX_LEN 400
+// Сколько раз повторять сборку превью после сбоя, прежде чем ждать нового действия игрока.
+#define CHARACTER_PREVIEW_UPDATE_RETRIES 3
 #define FEATURE_BOOL "bool"
 #define FEATURE_NUM "num"
 #define FEATURE_LIST "list"
@@ -37,6 +39,7 @@
 	var/datum/hair_paint_editor/setup/hair_paint_editor
 	var/tmp/preview_dirty = TRUE
 	var/tmp/preview_update_pending = FALSE
+	var/tmp/preview_update_failures = 0
 	var/list/feature_field_cache
 	var/list/marking_options_cache
 	var/list/language_icons_cache
@@ -85,6 +88,7 @@
 		"hide_ckey", "custom_blood_color", "blood_color", "blood_type", "prefered_security_department", "preferred_ai_core_display",
 		"pda_color", "pda_style", "pda_skin", "pda_ringtone", "pda_theme", "silicon_lawset", "jumpsuit_style",
 		"features", "skin_tone", "use_custom_skin_tone", "eye_type", "split_eye_colors", "left_eye_color", "right_eye_color",
+		"blink_enabled", "blink_style", "blink_speed", "eyelid_color",
 		"hair_style", "hair_color", "facial_hair_style", "facial_hair_color", "grad_style", "grad_color",
 		"hair_paint", "facial_hair_paint",
 		"modified_limbs", "organ_mods", "implant_mods", "chosen_limb_id", "body_weight", "scars_list", "bgstate",
@@ -397,15 +401,21 @@
 	if(background_preview && !background_preview.is_current())
 		QDEL_NULL(background_preview)
 	var/atom/movable/screen/map_view/character_setup_screen/viewer_screen = LAZYACCESS(viewer_screens, user)
+	var/new_viewer_screen = FALSE
 	if(!viewer_screen)
 		viewer_screen = new
 		viewer_screen.generate_view("character_setup_[REF(src)]_[REF(user)]_map")
 		LAZYSET(viewer_screens, user, viewer_screen)
 		preview_dirty = TRUE
+		preview_update_failures = 0
+		new_viewer_screen = TRUE
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, CHARACTER_SETUP_INTERFACE, "Создание персонажа")
 		ui.open()
+	if(new_viewer_screen)
+		// Как и в других TGUI-превью, карта регистрируется только после показа окна.
+		viewer_screen.display_to(user, ui.window)
 	// Справочники отправляем отдельно; повторное открытие использует уже готовый кэш.
 	if(!heavy_static_ready && !heavy_static_pending)
 		heavy_static_pending = TRUE
@@ -482,9 +492,11 @@
 
 	fields += list(color_ff("mcolor", "Основной цвет тела", FEATURE_COLOR_MUTANT))
 	var/list/vox_color = color_ff("vox_body_color", "Цвет чешуи", FEATURE_COLOR_PLAIN) // Bluemoon ADD
-	vox_color["hint"] = "Цвет модели BlueMoon. Естественная окраска — #[VOX_BODY_COLOR_DEFAULT]."
+	vox_color["hint"] = "Цвет чешуи моделей BlueMoon и Paradise. Значение по умолчанию возвращает естественную окраску модели; конечности и хвост окрашиваются отдельно."
 	fields += list(vox_color)
-	fields += list(list_ff("vox_paradise_skin_tone", "Тон кожи Paradise", get_vox_paradise_skin_tone_options(), hint = "Готовые оттенки модели Paradise. Стиль хвоста выбирается отдельно.")) // Bluemoon ADD
+	var/list/vox_limb_color = color_ff("vox_limb_color", "Цвет конечностей", FEATURE_COLOR_PLAIN) // Bluemoon ADD
+	vox_limb_color["hint"] = "Цвет рук и ног модели Paradise. Значение по умолчанию возвращает оригинальную окраску конечностей."
+	fields += list(vox_limb_color)
 	fields += list(color_ff("mcolor2", "Вторичный цвет тела", FEATURE_COLOR_MUTANT))
 	fields += list(color_ff("mcolor3", "Третичный цвет тела", FEATURE_COLOR_MUTANT))
 	fields += list(ff("genitals_use_skintone", "Гениталии в цвет кожи", FEATURE_BOOL))
@@ -712,6 +724,22 @@
 	field["options"] = cycle
 	return field
 
+/// Доступные текущей расе стили моргания для выпадающего списка.
+/datum/character_setup/proc/blink_style_options()
+	var/list/options = list()
+	for(var/style in GLOB.blink_styles)
+		if(prefs.pref_species && !prefs.pref_species.can_blink_style(style))
+			continue
+		options += list(list("value" = style, "label" = GLOB.blink_styles[style]))
+	return options
+
+/// Варианты скорости моргания для выпадающего списка.
+/datum/character_setup/proc/blink_speed_options()
+	var/list/options = list()
+	for(var/speed in GLOB.blink_speeds)
+		options += list(list("value" = speed, "label" = GLOB.blink_speeds[speed]))
+	return options
+
 /datum/character_setup/proc/build_appearance_data(mob/user, full = TRUE)
 	var/list/data = list()
 	var/datum/species/species = prefs.pref_species
@@ -755,7 +783,7 @@
 	data["skinToneCustom"] = !!CONFIG_GET(flag/allow_custom_skintones)
 	data["hasMutantColors"] = (MUTCOLORS in species.species_traits) || (MUTCOLORS_PARTSONLY in species.species_traits)
 	data["canChangeVoxBodyColor"] = can_dye_vox_body(species, prefs.features["vox_body_model"]) // Bluemoon ADD
-	data["canChangeVoxParadiseSkinTone"] = can_choose_vox_paradise_skin_tone(species, prefs.features["vox_body_model"]) // Bluemoon ADD
+	data["canChangeVoxLimbColor"] = can_dye_vox_limbs(species, prefs.features["vox_body_model"]) // Bluemoon ADD
 	data["canChangeBodySize"] = data["hasMutantColors"] || species.allow_custom_body_size // Bluemoon ADD
 
 	data["hasEyes"] = !(NOEYES in species.species_traits)
@@ -763,6 +791,13 @@
 	data["eyeType"] = prefs.eye_type
 	data["eyeTypes"] = GLOB.eye_types.Copy()
 	data["eyesGlow"] = emissive_part_enabled(prefs.features, "eyes")
+	data["blinkEnabled"] = !!prefs.blink_enabled
+	data["blinkStyle"] = prefs.blink_style
+	data["blinkStyles"] = blink_style_options()
+	data["blinkSpeed"] = prefs.blink_speed
+	data["blinkSpeeds"] = blink_speed_options()
+	data["eyelidColor"] = length(prefs.eyelid_color) ? "#[prefs.eyelid_color]" : (SKINTONE2HEX(prefs.skin_tone) || "#FFFFFF")
+	data["eyelidColorAuto"] = !length(prefs.eyelid_color)
 
 	data["hasHair"] = (HAIR in species.species_traits)
 	data["hairStyle"] = prefs.hair_style
@@ -802,6 +837,10 @@
 
 /datum/character_setup/proc/read_feature_value(list/field)
 	var/key = field["key"]
+	if(field["type"] == FEATURE_COLOR && key == "vox_body_color") // Bluemoon ADD: Показывать естественный цвет текущей модели, пока не выбран свой оттенок.
+		return color_to_ui(get_vox_body_display_color(prefs.features))
+	if(field["type"] == FEATURE_COLOR && key == "vox_limb_color") // Bluemoon ADD: Показывать естественный цвет конечностей, пока не выбран свой оттенок.
+		return color_to_ui(get_vox_limb_display_color(prefs.features))
 	var/raw
 	if(field["scope"] == FEATURE_SCOPE_PREF)
 		if(!(key in prefs.vars))
@@ -2389,6 +2428,9 @@
 			rows += list(part_color_row("Третичный цвет", tertiary_extra, feats[tertiary_extra]))
 		return rows
 
+	if(part == "mam_tail" && istype(prefs.pref_species, /datum/species/mammal/vox)) // Bluemoon ADD: Хвост вокса перекрашивается в своей карточке в разделе «Части тела».
+		rows += list(part_color_row("Цвет", "vox_tail_color", get_vox_tail_color(feats, FALSE)))
+		return rows
 	if(feats["color_scheme"] != ADVANCED_CHARACTER_COLORING)
 		return rows
 	var/part_value = feats[part] || (species_parts ? species_parts[part] : null)
@@ -2456,6 +2498,8 @@
 			return FEATURE_COLOR_RESET
 		if("mcolor", "mcolor2", "mcolor3")
 			return FEATURE_COLOR_MUTANT
+		if("vox_body_color", "vox_limb_color", "vox_tail_color")
+			return FEATURE_COLOR_PLAIN
 	return FEATURE_COLOR_LIMITED
 
 /datum/character_setup/proc/mutant_color_black_reset(key)
@@ -2545,7 +2589,7 @@
 		return
 	if(key == "vox_body_color" && !can_dye_vox_body(prefs.pref_species, prefs.features["vox_body_model"])) // Bluemoon ADD
 		return
-	if(key == "vox_paradise_skin_tone" && !can_choose_vox_paradise_skin_tone(prefs.pref_species, prefs.features["vox_body_model"])) // Bluemoon ADD
+	if(key == "vox_limb_color" && !can_dye_vox_limbs(prefs.pref_species, prefs.features["vox_body_model"])) // Bluemoon ADD
 		return
 	var/list/field
 	for(var/list/candidate in get_feature_fields())
@@ -2640,6 +2684,8 @@
 				return
 			if(key == "vox_body_color") // Bluemoon ADD
 				new_color = sanitize_vox_body_color(new_color)
+			if(key == "vox_limb_color") // Bluemoon ADD
+				new_color = sanitize_vox_limb_color(new_color)
 			write_feature(key, new_color, scope)
 
 		if(FEATURE_CYCLE)
@@ -2731,9 +2777,13 @@
 			break
 	if(!row)
 		return
+	if(key == "vox_tail_color" && !can_dye_vox_tail(prefs.pref_species)) // Bluemoon ADD
+		return
 	var/new_color = sanitize_color_value(params["color"], row["colorCheck"], row["blackReset"], prefs.features[key])
 	if(isnull(new_color))
 		return
+	if(key == "vox_tail_color") // Bluemoon ADD
+		new_color = sanitize_vox_tail_color(new_color)
 	prefs.features[key] = new_color
 	preview_dirty = TRUE
 
@@ -2829,6 +2879,8 @@
 
 	recheck_mutant_colors()
 	prefs.eye_type = prefs.pref_species.eye_type
+	if(!prefs.pref_species.can_blink_style(prefs.blink_style))
+		prefs.blink_style = prefs.pref_species.default_blink_style
 	preview_dirty = TRUE
 
 /datum/character_setup/proc/recheck_mutant_colors()
@@ -3190,7 +3242,9 @@
 	data["bloodColor"] = prefs.blood_color
 	data["bloodType"] = prefs.blood_type
 	data["canSelectBloodType"] = prefs.pref_species.can_choose_blood_type()
-	data["hardsuitWithTail"] = !!prefs.features["hardsuit_with_tail"]
+	// Старое отображение хвоста костюма отключено в пользу Hardlight; сохранено для восстановления.
+	// data["hardsuitWithTail"] = !!prefs.features["hardsuit_with_tail"]
+	data["hardsuitWithTail"] = FALSE // Compatibility with cached old TGUI clients.
 
 	data["secDept"] = prefs.prefered_security_department
 	data["aiCoreDisplay"] = prefs.preferred_ai_core_display
@@ -3843,13 +3897,9 @@
 	if(!preview_dirty || preview_update_pending)
 		return
 	prune_viewer_screens()
-	var/viewport_ready = FALSE
-	for(var/viewer in viewer_screens)
-		var/atom/movable/screen/map_view/character_setup_screen/viewer_screen = viewer_screens[viewer]
-		if(viewer_screen.viewport_width)
-			viewport_ready = TRUE
-			break
-	if(!viewport_ready)
+	// Размер карты нужен только для кадра: саму внешность можно собрать и до замера.
+	// Иначе пропущенный onResize от ByondUi оставляет редактор без модели навсегда.
+	if(!length(viewer_screens))
 		return
 	preview_update_pending = TRUE
 	addtimer(CALLBACK(src, PROC_REF(run_preview_update)), SSjob.initialized ? 0.1 SECONDS : 1 SECONDS)
@@ -3861,7 +3911,12 @@
 		preview_dirty = TRUE
 		preview_update_pending = FALSE
 		stack_trace("Ошибка сборки превью персонажа: [error]")
+		// Один сбой не должен оставлять окно без модели до следующего действия игрока.
+		if(preview_update_failures < CHARACTER_PREVIEW_UPDATE_RETRIES && !QDELETED(src))
+			preview_update_failures++
+			addtimer(CALLBACK(src, PROC_REF(schedule_preview_update)), 1 SECONDS, TIMER_UNIQUE | TIMER_OVERRIDE)
 		return
+	preview_update_failures = 0
 	preview_update_pending = FALSE
 	if(!QDELETED(src))
 		schedule_preview_update()
@@ -4148,8 +4203,7 @@
 			if(!viewer_screen.set_viewport_size(width, height))
 				return
 			if(!was_ready)
-				// Замер приходит после winset из ByondUi: подкарту уже создали, можно регистрировать плоскости.
-				viewer_screen.display_to_client(usr.client)
+				// Первый замер приходит после winset из ByondUi: перерисовываем кадр с учётом его сторон.
 				push_preview_update()
 			schedule_preview_update()
 			return FALSE
@@ -4202,10 +4256,13 @@
 			prefs.custom_blood_color = TRUE
 			return TRUE
 
+		// Старое отображение хвоста костюма отключено в пользу Hardlight; сохранено для восстановления.
+		// if("toggle_hardsuit_with_tail")
+		// 	prefs.features["hardsuit_with_tail"] = !prefs.features["hardsuit_with_tail"]
+		// 	preview_dirty = TRUE
+		// 	return TRUE
 		if("toggle_hardsuit_with_tail")
-			prefs.features["hardsuit_with_tail"] = !prefs.features["hardsuit_with_tail"]
-			preview_dirty = TRUE
-			return TRUE
+			return FALSE // Ignore stale TGUI actions without changing saved preferences.
 
 		if("set_sec_dept")
 			var/new_dept = params["value"]
@@ -4698,6 +4755,47 @@
 				return
 			prefs.left_eye_color = new_eye_color
 			prefs.right_eye_color = new_eye_color
+			preview_dirty = TRUE
+			return TRUE
+
+		if("toggle_blinking")
+			prefs.blink_enabled = !prefs.blink_enabled
+			preview_dirty = TRUE
+			return TRUE
+
+		if("set_blink_style")
+			var/list/allowed_styles = list()
+			for(var/style in GLOB.blink_styles)
+				if(prefs.pref_species?.can_blink_style(style))
+					allowed_styles += style
+			var/new_style = isnull(params["dir"]) ? params["value"] : cycle_choice(prefs.blink_style, allowed_styles, params["dir"])
+			if(!(new_style in allowed_styles))
+				return
+			prefs.blink_style = new_style
+			preview_dirty = TRUE
+			return TRUE
+
+		if("set_blink_speed")
+			var/list/speed_options = list()
+			for(var/speed in GLOB.blink_speeds)
+				speed_options += speed
+			var/new_speed = isnull(params["dir"]) ? num_param(params["value"]) : cycle_choice(prefs.blink_speed, speed_options, params["dir"])
+			if(!(new_speed in speed_options))
+				return
+			prefs.blink_speed = new_speed
+			preview_dirty = TRUE
+			return TRUE
+
+		if("set_eyelid_color")
+			var/new_eyelid_color = sanitize_color_value(params["color"], FEATURE_COLOR_PLAIN, null, prefs.eyelid_color)
+			if(isnull(new_eyelid_color))
+				return
+			prefs.eyelid_color = new_eyelid_color
+			preview_dirty = TRUE
+			return TRUE
+
+		if("reset_eyelid_color")
+			prefs.eyelid_color = ""
 			preview_dirty = TRUE
 			return TRUE
 

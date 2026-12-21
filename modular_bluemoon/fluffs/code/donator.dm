@@ -76,7 +76,7 @@
 	name = "horns of blue flame"
 	slot = ITEM_SLOT_HEAD
 	path = /obj/item/clothing/head/donator/bm/blueflame
-	ckeywhitelist = list("weirdbutton", "xaeshkavd")
+	ckeywhitelist = list("weirdbutton", "xaeshkavd", "smol42")
 
 /datum/gear/donator/bm/gorka
 	name = "Gorka"
@@ -94,7 +94,7 @@
 	name = "lightning holo-cloak"
 	slot = ITEM_SLOT_OCLOTHING
 	path = /obj/item/clothing/suit/donator/bm/lightning_holocloak
-	ckeywhitelist = list("weirdbutton", "xaeshkavd")
+	ckeywhitelist = list("weirdbutton", "xaeshkavd", "smol42")
 
 /datum/gear/donator/bm/modern_suit
 	name = "Modern Suit"
@@ -165,7 +165,7 @@
 /datum/gear/donator/bm/oni_mask
 	name = "Tactical Gasmask"
 	slot = ITEM_SLOT_MASK
-	path = /obj/item/clothing/mask/gas/syndicate/cool_version
+	path = /obj/item/clothing/mask/gas/catcrin_version
 	ckeywhitelist = list("oni3288", "smileycom", "shizalrp", "lindaastereih", "silverfoxpaws")
 
 /datum/gear/donator/bm/blackcool_mask
@@ -896,7 +896,7 @@
 /datum/gear/donator/bm/mihana_mask
 	name = "Andromeda mask"
 	slot = ITEM_SLOT_BACKPACK
-	path = /obj/item/clothing/mask/gas/syndicate/cool_version/mihana_mask
+	path = /obj/item/clothing/mask/gas/catcrin_version/mihana_mask
 	ckeywhitelist = list("mihana964", "wangig", "devildeadspace")
 
 /datum/gear/donator/bm/tagilla_modkit
@@ -2193,7 +2193,7 @@
 /datum/gear/donator/bm/winter_mask
 	name = "Ami's Winter Mask"
 	slot = ITEM_SLOT_MASK
-	path = /obj/item/clothing/mask/gas/syndicate/cool_version/winter_mask
+	path = /obj/item/clothing/mask/gas/catcrin_version/winter_mask
 	ckeywhitelist = list("lindaastereih")
 
 /datum/gear/donator/bm/p226_syndicate
@@ -2911,3 +2911,48 @@
 	slot = ITEM_SLOT_BACKPACK
 	path = /obj/item/modkit/orbital_crossbow
 	ckeywhitelist = list("pe4henika")
+
+/datum/gear/donator/bm/officer_syndicate_mask
+	name = "Officer Syndicate Mask"
+	slot = ITEM_SLOT_MASK
+	path = /obj/item/clothing/mask/gas/syndicate/officer
+	ckeywhitelist = list("enc1:l-71YgDIigcrRTNWuWsjX9zQhneA_F9aCBBdlX_0ODUyyu6cPicd4w", "enc1:t2-43MdlrCVOnJKKpBNJHbOJCDCczCalqpXY4sUG81qlVnbW", "enc1:NZvDI5C7vZ9QqH2edgRxgNnf39Ac47mmtJ1WwcR6D9qJGfE")
+
+/datum/gear/donator/bm/crimson_circuit
+	name = "Crimson Circuit Suit"
+	slot = ITEM_SLOT_OCLOTHING
+	path = /obj/item/clothing/suit/hooded/bm/donator/crimson_circuit
+	ckeywhitelist = list("enc1:hOb3RsHgmc5BCvfEIs_Lltfk4IMcg2UV_gbI_llmb30bu8LDaN5PAA", "enc1:4ZimowauEMt4fry0C58_FvmBp1d2dO61nixPX6AWVsZr4gNz", "enc1:TrveA1jmuZz1TO5jqQyYjmA4nlhd0hX9zDJoqny9AiOGvps")
+
+/datum/gear/donator/bm/light_cycle
+	name = "Light Cycle Baton"
+	slot = ITEM_SLOT_BACKPACK
+	path = /obj/item/light_cycle_baton
+	donator_group_id = DONATOR_GROUP_TIER_2 // Только для спонсоров
+	ckeywhitelist = list("enc1:kAl8a4ftJh113C1FBEoCDqRDvTf12MQ6_1x-7ey3hfHUNQOyvTPrEQ", "enc1:R5YDRQSJ365hYAH3cdRjsNNwAvEn1ZyYW8N_ZvHeNJ_puMgr", "enc1:K0nUEcN3tZI2dT4myGI6dIZH8B-zk6rYDnR4Hm7RmYELjxA")
+
+/datum/gear/donator/bm/cybersun_officer_cloak
+	name = "Cybersun Officer Cloak"
+	slot = ITEM_SLOT_NECK
+	path = /obj/item/clothing/neck/cloak/cybersun/civil/officer
+	ckeywhitelist = list("enc1:3v7JnHUthgoR9ZOfAQw5RmMUvLrkm002wHyleLErReakybTNcwbF5Q", "enc1:RCcUFgLpx8dSqmUPoksWLu6VALcVZmaB7FrX0nUiZCMUjJKy", "enc1:ITtYNtuASw_0HXgoFwemYkiIpiW7TNe7YsgeCOop_cwRkjs")
+
+/datum/gear/donator/bm/npc_label_hat
+	name = "NPC label hat"
+	slot = ITEM_SLOT_HEAD
+	path = /obj/item/clothing/head/donator/bm/npc_label_hat
+	ckeywhitelist = list("freakowo")
+
+/datum/gear/donator/bm/black_fox_plush
+	name = "Плюшевый Кицуне"
+	slot = ITEM_SLOT_BACKPACK
+	path = /obj/item/toy/plush/bm/black_fox
+	ckeywhitelist = list("kigachan", "dagran")
+	donator_group_id = null
+
+/datum/gear/donator/bm/electric_whip
+	name = "electric whip"
+	slot = ITEM_SLOT_BACKPACK
+	path = /obj/item/modkit/electric_whip
+	ckeywhitelist = list("shizalrp", "avencores", "krasler101", "ingvar3312")
+	donator_group_id = null

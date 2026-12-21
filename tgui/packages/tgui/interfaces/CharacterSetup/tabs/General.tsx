@@ -41,7 +41,8 @@ interface GeneralData {
   bloodColor: string;
   bloodType: string;
   canSelectBloodType: boolean;
-  hardsuitWithTail: boolean;
+  // Старое отображение хвоста костюма отключено в пользу Hardlight; сохранено для восстановления.
+  // hardsuitWithTail: boolean;
   secDept: string;
   aiCoreDisplay: string;
   pdaColor: string;
@@ -268,12 +269,14 @@ export const GeneralTab = () => {
               action="set_blood_color"
             />
           )}
+          {/* Старое отображение хвоста костюма отключено в пользу Hardlight; сохранено для восстановления.
           <ToggleRow
             label="Скафандры имеют хвост"
             tooltip="Хвост остаётся виден поверх надетого скафандра."
             value={general.hardsuitWithTail}
             action="toggle_hardsuit_with_tail"
           />
+          */}
         </SettingsSection>
 
         <SettingsSection title="Профессии" icon="briefcase">

@@ -18,6 +18,7 @@ Slimecrossing Armor
 	visor_flags_cover = MASKCOVERSMOUTH
 	resistance_flags = NONE
 	actions_types = list(/datum/action/item_action/adjust)
+	mutantrace_variation = STYLE_MUZZLE
 
 /obj/item/clothing/mask/nobreath/attack_self(mob/user)
 	adjustmask(user)
@@ -160,7 +161,7 @@ Slimecrossing Armor
 	item_state = "adamsuit"
 	flags_inv = NONE
 	obj_flags = IMMUTABLE_SLOW
-	slowdown = 4
+	slowdown = 1 // Статичное замедление: пешие модификаторы скорости его не перебивают, джетпак не считается
 	var/hit_reflect_chance = 10 // Citadel Change: because 40% chance of bouncing lasers back into peoples faces isn't good.
 	armor_type = /datum/armor/adamantine
 	mutantrace_variation = STYLE_DIGITIGRADE|STYLE_SNEK_TAURIC

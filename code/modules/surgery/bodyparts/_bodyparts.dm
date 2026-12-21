@@ -551,7 +551,7 @@
 	if(only_robotic && !is_robotic_limb()) //This makes organic limbs not heal when the proc is in Robotic mode.
 		return
 
-	if(only_organic && !is_organic_limb(FALSE)) //This makes robolimbs and hybridlimbs not healable by chems.
+	if(only_organic && !is_organic_limb(FALSE) && !GetComponent(/datum/component/protean_limb)) //This makes robolimbs and hybridlimbs not healable by chems. // BLUEMOON EDIT: конечности Protean лечат химией вместе с органикой
 		return
 
 	var/brute_was = brute_dam
@@ -829,8 +829,11 @@
 				var/model_icon = get_vox_body_model_icon(H)
 				if(model_icon)
 					base_bp_icon = model_icon
-				else if(base_bp_icon == DEFAULT_BODYPART_ICON_ORGANIC && isvox(H)) // Bluemoon ADD: Only the native BlueMoon artwork has a scale dye mask.
-					vox_body_dye = get_vox_body_dye(H.dna.features)
+				if(isvox(H) && can_dye_vox_body(H.dna.species, H.dna.features["vox_body_model"])) // Bluemoon ADD: BlueMoon и Paradise используют общий краситель чешуи.
+					if(can_dye_vox_limbs(H.dna.species, H.dna.features["vox_body_model"]) && is_vox_limb_zone(body_zone))
+						vox_body_dye = get_vox_limb_dye(H.dna.features)
+					else
+						vox_body_dye = get_vox_body_dye(H.dna.features)
 
 			if(base_bp_icon != DEFAULT_BODYPART_ICON)
 				color_src = mut_colors ? MUTCOLORS : ((H.dna.skin_tone_override && S.use_skintones == USE_SKINTONES_GRAYSCALE_CUSTOM) ? CUSTOM_SKINTONE : SKINTONE)
@@ -954,10 +957,8 @@
 	if(dropped)
 		image_dir = SOUTH
 		if(dmg_overlay_type)
-			if(brutestate)
-				. += image('icons/mob/dam_mob.dmi', "[dmg_overlay_type]_[body_zone]_[brutestate]0", -DAMAGE_LAYER, image_dir)
-			if(burnstate)
-				. += image('icons/mob/dam_mob.dmi', "[dmg_overlay_type]_[body_zone]_0[burnstate]", -DAMAGE_LAYER, image_dir)
+			var/mob/living/carbon/donor = original_owner?.resolve()
+			add_damage_images(., wound_color_matrix(donor?.get_wound_color()), image_dir)
 
 		if(!isnull(body_markings))
 			for(var/list/marking_list in body_markings_list)
@@ -1184,6 +1185,7 @@
 	if(!bodypart_overlays)
 		bodypart_overlays = list()
 	bodypart_overlays |= overlay
+	overlay.added_to_limb(src)
 
 /// Removes a /datum/bodypart_overlay from this limb.
 /obj/item/bodypart/proc/remove_bodypart_overlay(datum/bodypart_overlay/overlay)
@@ -1192,6 +1194,7 @@
 	bodypart_overlays -= overlay
 	if(!length(bodypart_overlays))
 		bodypart_overlays = null
+	overlay.removed_from_limb(src)
 
 /// Returns a combined list of all images produced by every bodypart_overlay attached to this limb.
 /// Intended to be called from get_limb_icon() after body_markings are processed.
@@ -1222,13 +1225,22 @@
   */
 /obj/item/bodypart/proc/update_wounds(replaced = FALSE)
 	var/dam_mul = 1 //initial(wound_damage_multiplier)
-	// we can only have one wound per type, but remember there's multiple types
-	// we can (normally) only have one wound per type, but remember there's multiple types (smites like :B:loodless can generate multiple cuts on a limb)
-	for(var/i in wounds)
-		var/datum/wound/iter_wound = i
+	var/datum/wound/new_trauma
+	var/new_burn = NONE
+	// Перелом, порез и прокол могут совпасть на одной конечности. Порядок получения не важен.
+	for(var/datum/wound/iter_wound as anything in wounds)
 		dam_mul *= iter_wound.damage_mulitplier_penalty
+		if(iter_wound.wound_type == WOUND_BURN)
+			new_burn = max(new_burn, iter_wound.severity)
+		if(iter_wound.overlay_priority > new_trauma?.overlay_priority)
+			new_trauma = iter_wound
 
 	wound_damage_multiplier = dam_mul
+	if(new_trauma?.trauma_state != trauma_state || new_burn != wound_burn_stage)
+		trauma_state = new_trauma?.trauma_state
+		wound_burn_stage = new_burn
+		if(!QDELETED(owner))
+			owner.update_damage_overlays()
 	update_disabled()
 	update_part_wound_overlay()
 
@@ -1272,7 +1284,11 @@
 		return FALSE
 
 	var/bleed_rate = get_bleed_rate() || 0
+	var/old_bleed_icon = bleed_overlay_icon
 	if(SEND_SIGNAL(src, COMSIG_BODYPART_UPDATE_WOUND_OVERLAY, bleed_rate) & COMPONENT_PREVENT_WOUND_OVERLAY_UPDATE)
+		if(bleed_overlay_icon != old_bleed_icon)
+			owner.update_wound_overlays()
+			return TRUE
 		return FALSE
 
 	var/new_bleed_icon = null
